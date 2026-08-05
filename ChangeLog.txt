@@ -1,0 +1,40 @@
+# 更新日志
+
+本文件记录每个版本的主要变更，最新的在最前面。此前的历史请参见 git 提交记录。
+
+
+## 2026-08-05
+
+### 重构
+
+* 拆分 client/client.go（原 21.8 万行）：
+  - client/client.go 只保留 Client、NewClient、Init、invoke 与 CommonOpenAPI；
+  - 639 个 API 方法按方法名字母区间拆到 client/api_*.go（2 个文件）；
+  - 请求/响应结构体按类型名字母区间拆到 client/models_*.go（13 个文件）。
+* 新增 internal/transport：统一请求构建、重试、HTTP 状态码与 err_no 业务错误
+  判定、响应解码。原先在每个方法里重复的这段逻辑现在只有一份，API 方法只声明
+  自身的 HTTP 方法、路径、Host、Content-Type、Body 编码、鉴权头与参数。
+
+### 新增
+
+* Client.Endpoint：覆盖未固定 Host 的接口的请求域名，便于联调环境切换。
+* Client.SetRuntimeOptions：设置超时与重试参数（原先只能直接改结构体字段）。
+* Client.SetCredential：替换客户端使用的凭证。
+* Client.GetHost：返回本次调用实际使用的域名（Endpoint 优先，否则用接口默认值）。
+* client 与 internal/transport 的单元测试。
+* .gitignore。
+
+### 变更
+
+* go.mod 最低 Go 版本由 1.12 提升到 1.21（invoke 使用了泛型）。使用本 SDK 需要
+  Go 1.21 及以上。
+
+### 文档
+
+* README 补充使用说明：快速开始、创建客户端、超时与重试、发起调用、错误处理、
+  文件上传、CommonOpenAPI 调用未覆盖的接口、接口方法查找方式，以及项目结构说明。
+
+### 兼容性
+
+* 所有 API 方法的名称与签名、请求/响应结构体及其 setter 均未改变，升级不需要修改
+  调用代码；导出符号只增不减。除 Go 版本要求外没有破坏性变更。
